@@ -1,0 +1,301 @@
+/* ═══════════════════════════════════════════════════
+   GymOS — Auth MODAL Styles
+   ═══════════════════════════════════════════════════ */
+
+/* ── Modal Overlay ── */
+#page-auth {
+  /* now a fixed overlay, NOT a full page */
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: none;              /* hidden by default */
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  background: rgba(0,0,0,0.82);
+  backdrop-filter: blur(6px);
+  animation: auth-fade-in 0.25s ease;
+  overflow-y: auto;
+}
+#page-auth.active {
+  display: flex;
+}
+@keyframes auth-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* glow gradient inside modal */
+#page-auth::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 50%, rgba(0,255,65,0.05) 0%, transparent 55%),
+              radial-gradient(ellipse at 70% 50%, rgba(0,212,255,0.05) 0%, transparent 55%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 480px;
+  position: relative;
+  animation: auth-slide-up 0.3s cubic-bezier(0.16,1,0.3,1);
+}
+@keyframes auth-slide-up {
+  from { transform: translateY(32px) scale(0.97); opacity: 0; }
+  to   { transform: translateY(0)    scale(1);    opacity: 1; }
+}
+
+/* ── Close button ── */
+.auth-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  transition: all var(--transition);
+  z-index: 10;
+}
+.auth-close-btn:hover { color: var(--red); border-color: var(--red); background: rgba(255,0,60,0.08); }
+
+/* ── Auth Logo ── */
+.auth-logo { margin-bottom: 24px; }
+.auth-brand {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 6px;
+  color: var(--white);
+  font-weight: 700;
+}
+
+/* ── Auth Panel ── */
+.auth-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 36px;
+  display: none;
+  position: relative;
+  overflow: hidden;
+}
+.auth-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--green), var(--cyan));
+}
+.auth-panel.active { display: block; }
+
+/* ── Auth Header ── */
+.auth-header { margin-bottom: 24px; }
+.auth-tag { font-size: 11px; color: var(--green); letter-spacing: 2px; margin-bottom: 8px; }
+.auth-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 4px;
+  color: var(--white);
+}
+
+/* ── Auth Tabs ── */
+.auth-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+}
+.auth-tab {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 7px 18px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  transition: all var(--transition);
+  cursor: pointer;
+}
+.auth-tab.active,
+.auth-tab:hover {
+  color: var(--green);
+  border-color: var(--green);
+  background: var(--green-glow);
+}
+
+/* ── Auth Form ── */
+.auth-form { display: flex; flex-direction: column; }
+
+/* ── Auth Error ── */
+.auth-error {
+  background: rgba(255,0,60,0.08);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  color: var(--red);
+  padding: 10px 14px;
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+.auth-error::before { content: '[ERR] '; }
+.auth-error.success {
+  background: var(--green-glow);
+  border-color: var(--green);
+  color: var(--green);
+}
+.auth-error.success::before { content: '[OK] '; }
+
+/* ── Auth Switch ── */
+.auth-switch {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.auth-switch a { color: var(--cyan); }
+.auth-switch a:hover { color: var(--green); }
+
+/* ── Steps Bar ── */
+.steps-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.step {
+  color: var(--muted);
+  letter-spacing: 1px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: all var(--transition);
+}
+.step.active {
+  color: var(--green);
+  border-color: var(--green);
+  background: var(--green-glow);
+}
+.step.done {
+  color: var(--muted);
+  border-color: var(--border);
+}
+.step-arrow { color: var(--border); }
+
+/* ── Reg Steps ── */
+.reg-step { display: none; }
+.reg-step.active { display: block; }
+
+/* ── Step Hint ── */
+.step-hint { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+
+/* ── Register Plans List ── */
+.reg-plans-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.reg-plan-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all var(--transition);
+  background: var(--surface);
+}
+.reg-plan-item:hover {
+  border-color: var(--green);
+  background: var(--green-glow);
+}
+.reg-plan-item.selected {
+  border-color: var(--green);
+  background: rgba(0,255,65,0.08);
+  box-shadow: 0 0 16px var(--green-glow);
+}
+.reg-plan-radio { width: 16px; height: 16px; accent-color: var(--green); flex-shrink: 0; }
+.reg-plan-info { flex: 1; }
+.reg-plan-name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--white);
+}
+.reg-plan-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.reg-plan-price {
+  font-size: 16px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  color: var(--green);
+}
+
+/* ═══════════ RESPONSIVE (Smartphones) ═══════════ */
+@media (max-width: 640px) {
+  #page-auth {
+    align-items: flex-start;
+    padding: 16px 12px;
+  }
+  .auth-container {
+    margin: auto;
+  }
+  .auth-logo {
+    margin-bottom: 14px;
+  }
+  .auth-brand {
+    font-size: 22px;
+    letter-spacing: 4px;
+  }
+  .auth-panel {
+    padding: 24px 18px;
+  }
+  .auth-title {
+    font-size: 18px;
+    letter-spacing: 2px;
+  }
+  .auth-tabs {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .auth-tab {
+    flex: 1;
+    padding: 7px 10px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .steps-bar {
+    gap: 6px;
+    font-size: 9px;
+  }
+  .step {
+    padding: 4px 7px;
+  }
+  .step-arrow {
+    font-size: 10px;
+  }
+  .reg-plan-item {
+    padding: 12px;
+    gap: 10px;
+  }
+  .reg-plan-name {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .reg-plan-price {
+    font-size: 14px;
+  }
+  .auth-switch {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

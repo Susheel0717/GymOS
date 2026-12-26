@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GymOS — Forge Your Code, Forge Your Body</title>
+  <meta name="description" content="GymOS: A next-gen gym management system with terminal aesthetics. Register, track attendance, manage plans and more." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/auth.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <canvas id="matrix-canvas"></canvas>
+  <div id="scanlines"></div>
+
+  <!-- APP SHELL -->
+  <div id="app">
+
+    <!-- ═══════════════════ UNIFIED HIDEABLE LEFT SIDEBAR ═══════════════════ -->
+    <div id="library-overlay" class="library-overlay hidden" aria-hidden="true"></div>
+    <aside id="library-drawer" class="library-drawer" aria-label="Main navigation sidebar" aria-hidden="true">
+      <div class="library-header">
+        <div class="library-title">
+          <span class="brand-bracket">[</span>
+          <span>GYM<span class="accent-green">ØS</span></span>
+          <span class="brand-bracket">]</span>
+          <span class="admin-tag-sm hidden" id="lib-root-tag">[ROOT]</span>
+        </div>
+        <button class="library-close-btn" id="library-close-btn" type="button" title="Hide sidebar" aria-label="Hide sidebar">«</button>
+      </div>
+
+      <!-- Profile Card -->
+      <div class="library-profile" id="library-profile-card">
+        <!-- Logged-out state -->
+        <div class="lib-profile-guest" id="lib-profile-guest">
+          <div class="lib-avatar guest">?</div>
+          <div class="lib-profile-meta">
+            <div class="lib-profile-name">GUEST_USER</div>
+            <div class="lib-profile-sub">Not authenticated</div>
+          </div>
+        </div>
+        <!-- Logged-in state -->
+        <button class="lib-profile-auth hidden" id="lib-profile-auth" type="button">
+          <div class="lib-avatar" id="lib-avatar-initials">U</div>
+          <div class="lib-profile-meta">
+            <div class="lib-profile-name" id="lib-user-name">User</div>
+            <div class="lib-profile-sub" id="lib-user-email">user@gymos.io</div>
+          </div>
+          <span class="user-role-badge" id="lib-user-role">MEMBER</span>
+        </button>
+      </div>
+
+      <!-- Navigation Sections -->
+      <nav class="library-nav">
+        <div class="lib-section-label">// GENERAL</div>
+        <a href="#" class="library-link" data-lib-page="landing">
+          <span class="nav-icon">⌂</span> home/
+        </a>
+        <a href="#" class="library-link" data-lib-action="plans-preview">
+          <span class="nav-icon">◇</span> plans_preview/
+        </a>
+
+        <!-- Member Dashboard Sections (visible when logged in) -->
+        <div class="lib-group hidden" id="lib-group-member">
+          <div class="lib-section-label">// DASHBOARD</div>
+          <a href="#" class="library-link" data-lib-dash="dash-home">
+            <span class="nav-icon">⬡</span> dashboard/
+          </a>
+          <a href="#" class="library-link" data-lib-dash="dash-attendance">
+            <span class="nav-icon">◈</span> attendance/
+          </a>
+          <a href="#" class="library-link" data-lib-dash="dash-plans">
+            <span class="nav-icon">◇</span> plans/
+          </a>
+          <a href="#" class="library-link" data-lib-dash="dash-profile">
+            <span class="nav-icon">◉</span> profile/
+          </a>
+        </div>
+
+        <!-- Admin Console Sections (visible only to admin) -->
+        <div class="lib-group hidden" id="lib-group-admin">
+          <div class="lib-section-label admin">// ADMIN_CONSOLE</div>
+          <a href="#" class="library-link admin" data-lib-admin="admin-overview">
+            <span class="nav-icon">◈</span> overview/
+          </a>
+          <a href="#" class="library-link admin" data-lib-admin="admin-members">
+            <span class="nav-icon">◉</span> members/
+          </a>
+          <a href="#" class="library-link admin" data-lib-admin="admin-attendance">
+            <span class="nav-icon">⬡</span> attendance/
+          </a>
+          <a href="#" class="library-link admin" data-lib-admin="admin-plans">
+            <span class="nav-icon">◇</span> plans/
+          </a>
+          <a href="#" class="library-link admin" data-lib-admin="admin-emails">
+            <span class="nav-icon">✉</span> emails/
+          </a>
+        </div>
+
+        <div class="nav-divider"></div>
+
+        <!-- Auth / Session -->
+        <div class="lib-section-label">// SESSION</div>
+        <div id="lib-session-guest">
+          <a href="#" class="library-link" data-lib-page="auth-login">
+            <span class="nav-icon">→</span> ./login
+          </a>
+          <a href="#" class="library-link" data-lib-page="auth-register">
+            <span class="nav-icon">+</span> ./register
+          </a>
+        </div>
+        <div id="lib-session-auth" class="hidden">
+          <a href="#" class="library-link danger" id="lib-logout-btn">
+            <span class="nav-icon">⊗</span> logout
+          </a>
+        </div>
+      </nav>
+
+      <div class="library-footer">
+        <div class="sys-status"><span class="dot green"></span> sys.online — GymOS v2.4.1</div>
+      </div>
+    </aside>
+
+    <!-- ═══════════════════ LANDING ═══════════════════ -->
+    <section id="page-landing" class="page active">
+      <nav class="top-nav">
+        <div class="nav-left">
+          <button class="library-toggle-btn" id="library-open-btn" type="button" title="Toggle navigation sidebar" aria-label="Toggle navigation sidebar" aria-controls="library-drawer" aria-expanded="false">
+            <span class="lib-btn-icon">☰</span>
+          </button>
+          <div class="nav-brand">
+            <span class="brand-bracket">[</span>
+            <span class="brand-text">GYM<span class="brand-accent">ØS</span></span>
+            <span class="brand-bracket">]</span>
+          </div>
+        </div>
+        <div class="nav-links">
+          <a href="#" id="nav-plans-btn" class="nav-link">./plans</a>
+
+          <!-- GUEST links (shown when logged out) -->
+          <a href="#" id="nav-login-btn" class="nav-link nav-guest">./login</a>
+          <a href="#" id="nav-register-btn" class="nav-link btn-outline-sm nav-guest">./register</a>
+
+          <!-- AUTH links (shown when logged in) -->
+          <a href="#" id="nav-dashboard-btn" class="nav-link btn-outline-sm nav-auth hidden">./dashboard</a>
+          <div class="nav-user-pill nav-auth hidden" id="nav-user-pill">
+            <div class="nav-avatar" id="nav-avatar-initials">U</div>
+            <span class="nav-user-name" id="nav-user-name">User</span>
+            <span class="nav-caret">▾</span>
+            <div class="nav-dropdown" id="nav-dropdown">
+              <a href="#" class="nav-dd-item" id="nav-dd-dashboard">⬡ &nbsp;Dashboard</a>
+              <a href="#" class="nav-dd-item" id="nav-dd-profile">◉ &nbsp;Profile</a>
+              <div class="nav-dd-divider"></div>
+              <a href="#" class="nav-dd-item danger" id="nav-dd-logout">⊗ &nbsp;Logout</a>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div class="hero">
+        <div class="hero-tag">&gt; sys.boot() — v2.4.1 STABLE</div>
+        <h1 class="hero-title glitch" data-text="GYMØS">GYM<span class="hero-accent">ØS</span></h1>
+        <p class="hero-subtitle">
+          <span class="type-line" id="hero-typewriter"></span>
+          <span class="cursor blink">█</span>
+        </p>
+        <p class="hero-desc">
+          // Next-generation gym management system<br/>
+          // Fusing <span class="highlight-green">peak performance</span> with <span class="highlight-cyan">terminal precision</span>
+        </p>
+        <div class="hero-actions" id="hero-actions-guest">
+          <button class="btn-primary" id="hero-register-btn">
+            <span class="btn-prefix">$</span> ./initialize --new-user
+          </button>
+          <button class="btn-ghost" id="hero-login-btn">
+            <span class="btn-prefix">$</span> ./login --existing
+          </button>
+        </div>
+        <div class="hero-actions hidden" id="hero-actions-auth">
+          <button class="btn-primary" id="hero-goto-dashboard-btn">
+            <span class="btn-prefix">$</span> ./open-dashboard
+          </button>
+        </div>
+
+        <div class="stats-bar">
+          <div class="stat-item">
+            <span class="stat-val" id="stat-members">—</span>
+            <span class="stat-label">// MEMBERS</span>
+          </div>
+          <div class="stat-sep">|</div>
+          <div class="stat-item">
+            <span class="stat-val" id="stat-today">—</span>
+            <span class="stat-label">// TODAY_ACTIVE</span>
+          </div>
+          <div class="stat-sep">|</div>
+          <div class="stat-item">
+            <span class="stat-val">3</span>
+            <span class="stat-label">// PLANS_AVAILABLE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Features -->
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">⚡</div>
+          <div class="feature-code">module.attendance</div>
+          <h3>Smart Attendance</h3>
+          <p>GitHub-style heatmap tracking your gym consistency with streak counters.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🔐</div>
+          <div class="feature-code">module.auth</div>
+          <h3>Secure Auth</h3>
+          <p>JWT-secured sessions with bcrypt password hashing. Your data stays yours.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📋</div>
+          <div class="feature-code">module.plans</div>
+          <h3>Flexible Plans</h3>
+          <p>STARTER → PRO → ELITE. Upgrade your config anytime, instantly applied.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🛡️</div>
+          <div class="feature-code">module.admin</div>
+          <h3>Admin Panel</h3>
+          <p>Full root access: member management, revenue stats, attendance logs.</p>
+        </div>
+      </div>
+
+      <!-- Plans Preview -->
+      <div class="plans-preview" id="plans-preview-section">
+        <div class="section-header">
+          <span class="section-tag">$ cat plans.json</span>
+          <h2 class="section-title">SELECT YOUR <span class="accent-green">CONFIGURATION</span></h2>
+        </div>
+        <div class="plans-grid" id="landing-plans-grid">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <footer class="landing-footer">
+        <div class="footer-brand">GYM<span class="accent-green">ØS</span></div>
+        <p class="footer-copy">// &copy; 2026 GymOS Systems. All processes reserved.</p>
+        <p class="footer-status"><span class="dot green"></span> All systems operational</p>
+      </footer>
+    </section>
+
+    <!-- ═══════════════════ AUTH MODAL ═══════════════════ -->
+    <section id="page-auth" class="page">
+      <div class="auth-container">
+        <!-- Close button -->
+        <button class="auth-close-btn" id="auth-close-btn" title="Close">✕</button>
+
+        <div class="auth-logo">
+          <div class="auth-brand">GYM<span class="accent-green">ØS</span></div>
+        </div>
+
+        <!-- Login Form -->
+        <div id="auth-login" class="auth-panel active">
+          <div class="auth-header">
+            <div class="auth-tag">&gt; ./login --interactive</div>
+            <h2 class="auth-title">SYSTEM <span class="accent-green">LOGIN</span></h2>
+          </div>
+          <div class="auth-tabs">
+            <button class="auth-tab active" id="tab-member" data-tab="member">[ MEMBER ]</button>
+            <button class="auth-tab" id="tab-admin" data-tab="admin">[ ADMIN ]</button>
+          </div>
+          <form id="login-form" class="auth-form" autocomplete="off">
+            <div class="form-group">
+              <label class="form-label">// EMAIL_ADDRESS</label>
+              <div class="input-wrap">
+                <span class="input-prefix">&gt;_</span>
+                <input type="email" id="login-email" class="form-input" placeholder="user@domain.com" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">// PASSWORD_HASH</label>
+              <div class="input-wrap">
+                <span class="input-prefix">&gt;_</span>
+                <input type="password" id="login-password" class="form-input" placeholder="••••••••" required />
+              </div>
+            </div>
+            <div id="login-error" class="auth-error hidden"></div>
+            <div style="text-align:right;margin:-8px 0 14px;font-size:11px;">
+              <a href="#" id="go-forgot" style="color:var(--cyan);">Forgot password?</a>
+            </div>
+            <button type="submit" class="btn-primary full-width" id="login-submit-btn">
+              <span class="btn-prefix">$</span> ./authenticate
+            </button>
+          </form>
+          <p class="auth-switch">
+            No account? <a href="#" id="go-register">./register --new</a>
+          </p>
+        </div>
+
+        <!-- Forgot Password Panel -->
+        <div id="auth-forgot" class="auth-panel">
+          <div class="auth-header">
+            <div class="auth-tag">&gt; ./reset-password --otp</div>
+            <h2 class="auth-title">RESET <span class="accent-cyan">PASSWORD</span></h2>
+          </div>
+
+          <!-- Step 1: Request OTP -->
+          <div id="forgot-step-1" class="reg-step active">
+            <p class="step-hint">// Enter your registered email to receive a 6-digit reset code</p>
+            <form id="forgot-form-1" class="auth-form" autocomplete="off">
+              <div class="form-group">
+                <label class="form-label">// EMAIL_ADDRESS</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="email" id="forgot-email" class="form-input" placeholder="user@domain.com" required />
+                </div>
+              </div>
+              <div id="forgot-msg-1" class="auth-error hidden"></div>
+              <button type="submit" class="btn-primary full-width" id="forgot-send-btn">
+                <span class="btn-prefix">$</span> ./send-reset-code
+              </button>
+            </form>
+            <p class="auth-switch">
+              Remembered password? <a href="#" id="forgot-back-login">./login</a>
+            </p>
+          </div>
+
+          <!-- Step 2: Verify OTP & Set New Password -->
+          <div id="forgot-step-2" class="reg-step">
+            <p class="step-hint" id="forgot-sent-hint">// Enter the 6-digit code sent to your email</p>
+            <form id="forgot-form-2" class="auth-form" autocomplete="off">
+              <div class="form-group">
+                <label class="form-label">// 6_DIGIT_RESET_CODE</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="text" id="forgot-code" class="form-input" placeholder="123456" maxlength="6" inputmode="numeric" pattern="\d{6}" style="letter-spacing:6px;font-weight:700" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">// NEW_PASSWORD</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="password" id="forgot-new-password" class="form-input" placeholder="Min 6 characters" minlength="6" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">// CONFIRM_NEW_PASSWORD</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="password" id="forgot-confirm-password" class="form-input" placeholder="Repeat password" minlength="6" required />
+                </div>
+              </div>
+              <div id="forgot-msg-2" class="auth-error hidden"></div>
+              <button type="submit" class="btn-primary full-width" id="forgot-reset-btn">
+                <span class="btn-prefix">$</span> ./reset-password
+              </button>
+            </form>
+            <div class="auth-switch" style="display:flex;justify-content:space-between;align-items:center;">
+              <a href="#" id="forgot-resend-btn">./resend-code</a>
+              <a href="#" id="forgot-back-login-2">← ./login</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="auth-register" class="auth-panel">
+          <div class="auth-header">
+            <div class="auth-tag">&gt; ./register --wizard</div>
+            <h2 class="auth-title">INITIALIZE <span class="accent-green">USER</span></h2>
+          </div>
+
+          <!-- Step indicator -->
+          <div class="steps-bar">
+            <div class="step active" id="step-ind-1">01_CREDENTIALS</div>
+            <div class="step-arrow">→</div>
+            <div class="step" id="step-ind-2">02_PROFILE</div>
+            <div class="step-arrow">→</div>
+            <div class="step" id="step-ind-3">03_PLAN</div>
+          </div>
+
+          <!-- Step 1 -->
+          <div id="reg-step-1" class="reg-step active">
+            <form id="reg-form-1" class="auth-form">
+              <div class="form-group">
+                <label class="form-label">// FULL_NAME</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="text" id="reg-name" class="form-input" placeholder="John Doe" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">// EMAIL_ADDRESS</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="email" id="reg-email" class="form-input" placeholder="you@domain.com" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">// SET_PASSWORD</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="password" id="reg-password" class="form-input" placeholder="Min 6 characters" required minlength="6" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">// CONFIRM_PASSWORD</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="password" id="reg-confirm" class="form-input" placeholder="Repeat password" required />
+                </div>
+              </div>
+              <div id="reg-error-1" class="auth-error hidden"></div>
+              <button type="submit" class="btn-primary full-width">NEXT →</button>
+            </form>
+          </div>
+
+          <!-- Step 2 -->
+          <div id="reg-step-2" class="reg-step">
+            <form id="reg-form-2" class="auth-form">
+              <div class="form-group">
+                <label class="form-label">// PHONE_NUMBER</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="tel" id="reg-phone" class="form-input" placeholder="+91 9876543210" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">// DATE_OF_BIRTH</label>
+                  <div class="input-wrap">
+                    <span class="input-prefix">&gt;_</span>
+                    <input type="date" id="reg-dob" class="form-input" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">// GENDER</label>
+                  <div class="input-wrap">
+                    <span class="input-prefix">&gt;_</span>
+                    <select id="reg-gender" class="form-input form-select">
+                      <option value="">-- select --</option>
+                      <option>Male</option>
+                      <option>Female</option>
+                      <option>Non-binary</option>
+                      <option>Prefer not to say</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">// EMERGENCY_CONTACT</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">&gt;_</span>
+                  <input type="text" id="reg-emergency" class="form-input" placeholder="Name & phone" />
+                </div>
+              </div>
+              <div class="form-btn-row">
+                <button type="button" class="btn-ghost" id="reg-back-1">← BACK</button>
+                <button type="submit" class="btn-primary">NEXT →</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Step 3: Plan Selection -->
+          <div id="reg-step-3" class="reg-step">
+            <p class="step-hint">// Select your starting configuration (can upgrade anytime)</p>
+            <div id="reg-plans-list" class="reg-plans-list">
+              <!-- filled by JS -->
+            </div>
+            <div id="reg-error-3" class="auth-error hidden"></div>
+            <div class="form-btn-row">
+              <button type="button" class="btn-ghost" id="reg-back-2">← BACK</button>
+              <button type="button" class="btn-primary" id="reg-submit-btn">
+                <span class="btn-prefix">$</span> ./initialize
+              </button>
+            </div>
+          </div>
+
+          <p class="auth-switch">
+            Already initialized? <a href="#" id="go-login">./login</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ DASHBOARD ═══════════════════ -->
+    <section id="page-dashboard" class="page">
+      <div class="dash-layout">
+        <!-- Main Content (uses unified left sidebar) -->
+        <main class="dash-main">
+          <!-- Topbar -->
+          <div class="dash-topbar">
+            <button class="library-toggle-btn compact" id="dash-library-btn" type="button" title="Toggle navigation sidebar" aria-label="Toggle navigation sidebar" aria-controls="library-drawer" aria-expanded="true">
+              <span class="lib-btn-icon">☰</span>
+            </button>
+            <div class="topbar-path" id="topbar-path">~/dashboard</div>
+            <div class="topbar-user">
+              <span class="user-role-badge" id="topbar-role">MEMBER</span>
+              <span class="topbar-name" id="topbar-username">...</span>
+            </div>
+          </div>
+
+          <!-- VIEWS -->
+          <!-- Home View -->
+          <div class="dash-view active" id="view-dash-home">
+            <div class="view-header">
+              <div class="view-tag" id="dash-greeting">&gt; WELCOME BACK<span class="cursor blink">█</span></div>
+              <h2 class="view-title">DASHBOARD <span class="accent-cyan">OVERVIEW</span></h2>
+            </div>
+            <div class="dash-cards">
+              <div class="dash-card card-plan">
+                <div class="card-label">// ACTIVE_PLAN</div>
+                <div class="card-value" id="dc-plan-name">—</div>
+                <div class="card-sub" id="dc-plan-expires">No active plan</div>
+                <button class="card-action" id="dc-upgrade-btn">./upgrade</button>
+              </div>
+              <div class="dash-card card-streak">
+                <div class="card-label">// CURRENT_STREAK</div>
+                <div class="card-value accent-green" id="dc-streak">0</div>
+                <div class="card-sub">days consecutive</div>
+              </div>
+              <div class="dash-card card-attendance">
+                <div class="card-label">// TOTAL_VISITS</div>
+                <div class="card-value accent-cyan" id="dc-total-visits">0</div>
+                <div class="card-sub">all time sessions</div>
+              </div>
+              <div class="dash-card card-status">
+                <div class="card-label">// TODAY_STATUS</div>
+                <div class="card-value" id="dc-today-status">—</div>
+                <button class="btn-mark-attendance" id="dc-mark-btn">[ MARK PRESENT ]</button>
+              </div>
+            </div>
+
+            <div class="dash-section">
+              <div class="section-label">// RECENT_ACTIVITY</div>
+              <div class="activity-log" id="activity-log">
+                <div class="log-line">Fetching activity...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Attendance View -->
+          <div class="dash-view" id="view-dash-attendance">
+            <div class="view-header">
+              <div class="view-tag">&gt; attendance.track()</div>
+              <h2 class="view-title">ATTENDANCE <span class="accent-green">LOG</span></h2>
+            </div>
+            <div class="attendance-mark-box">
+              <div class="mark-label">// TODAY: <span id="att-today-date">—</span></div>
+              <div class="mark-status" id="att-mark-status">Loading...</div>
+              <button class="btn-mark-attendance big" id="att-mark-btn">[ MARK PRESENT ]</button>
+            </div>
+            <div class="att-stats-row">
+              <div class="att-stat">
+                <span class="att-stat-num" id="att-streak">0</span>
+                <span class="att-stat-label">🔥 Streak</span>
+              </div>
+              <div class="att-stat">
+                <span class="att-stat-num" id="att-total">0</span>
+                <span class="att-stat-label">📅 Total</span>
+              </div>
+              <div class="att-stat">
+                <span class="att-stat-num" id="att-month">0</span>
+                <span class="att-stat-label">📆 This Month</span>
+              </div>
+            </div>
+            <div class="heatmap-section">
+              <div class="section-label">// CONTRIBUTION_GRAPH — Last 6 months</div>
+              <div class="heatmap-container" id="heatmap"></div>
+              <div class="heatmap-legend">
+                <span>Less</span>
+                <div class="heatmap-cell level-0"></div>
+                <div class="heatmap-cell level-1"></div>
+                <div class="heatmap-cell level-2"></div>
+                <span>More</span>
+              </div>
+            </div>
+            <div class="att-history">
+              <div class="section-label">// ATTENDANCE_HISTORY</div>
+              <div id="att-history-list" class="history-list"></div>
+            </div>
+          </div>
+
+          <!-- Plans View -->
+          <div class="dash-view" id="view-dash-plans">
+            <div class="view-header">
+              <div class="view-tag">&gt; plans.list()</div>
+              <h2 class="view-title">SELECT <span class="accent-cyan">PLAN</span></h2>
+            </div>
+            <div class="current-plan-banner" id="current-plan-banner">
+              <!-- filled by JS -->
+            </div>
+            <div class="plans-grid" id="dash-plans-grid">
+              <!-- filled by JS -->
+            </div>
+          </div>
+
+          <!-- Profile View -->
+          <div class="dash-view" id="view-dash-profile">
+            <div class="view-header">
+              <div class="view-tag">&gt; user.profile()</div>
+              <h2 class="view-title">USER <span class="accent-green">PROFILE</span></h2>
+            </div>
+            <div class="profile-layout">
+              <div class="profile-card">
+                <div class="profile-avatar" id="profile-avatar">
+                  <div class="avatar-ascii">╔══╗<br/>║👤║<br/>╚══╝</div>
+                </div>
+                <div class="profile-badge" id="profile-badge">
+                  <div class="badge-name" id="badge-name">—</div>
+                  <div class="badge-id" id="badge-id">ID: —</div>
+                  <div class="badge-plan" id="badge-plan">NO PLAN</div>
+                  <div class="badge-since" id="badge-since">Member since —</div>
+                </div>
+              </div>
+
+              <form class="profile-form" id="profile-form">
+                <div class="section-label">// EDIT_PROFILE</div>
+                <div class="form-group">
+                  <label class="form-label">// FULL_NAME</label>
+                  <div class="input-wrap">
+                    <span class="input-prefix">&gt;_</span>
+                    <input type="text" id="pf-name" class="form-input" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">// EMAIL (readonly)</label>
+                  <div class="input-wrap">
+                    <span class="input-prefix">&gt;_</span>
+                    <input type="email" id="pf-email" class="form-input" readonly />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">// PHONE</label>
+                    <div class="input-wrap">
+                      <span class="input-prefix">&gt;_</span>
+                      <input type="tel" id="pf-phone" class="form-input" />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">// DOB</label>
+                    <div class="input-wrap">
+                      <span class="input-prefix">&gt;_</span>
+                      <input type="date" id="pf-dob" class="form-input" />
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">// EMERGENCY_CONTACT</label>
+                  <div class="input-wrap">
+                    <span class="input-prefix">&gt;_</span>
+                    <input type="text" id="pf-emergency" class="form-input" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">// NEW_PASSWORD (leave blank to keep)</label>
+                  <div class="input-wrap">
+                    <span class="input-prefix">&gt;_</span>
+                    <input type="password" id="pf-password" class="form-input" placeholder="••••••••" />
+                  </div>
+                </div>
+                <div id="profile-msg" class="auth-error hidden"></div>
+                <button type="submit" class="btn-primary">$ ./save-profile</button>
+              </form>
+            </div>
+          </div>
+
+        </main>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ ADMIN ═══════════════════ -->
+    <section id="page-admin" class="page">
+      <div class="dash-layout">
+        <!-- Main Content (uses unified left sidebar) -->
+        <main class="dash-main">
+          <div class="dash-topbar">
+            <button class="library-toggle-btn compact" id="admin-library-btn" type="button" title="Toggle navigation sidebar" aria-label="Toggle navigation sidebar" aria-controls="library-drawer" aria-expanded="true">
+              <span class="lib-btn-icon">☰</span>
+            </button>
+            <div class="topbar-path">~/admin/console</div>
+            <div class="topbar-user">
+              <span class="user-role-badge admin-badge">ROOT</span>
+              <span class="topbar-name">Administrator</span>
+            </div>
+          </div>
+
+          <!-- Admin Overview -->
+          <div class="dash-view active" id="view-admin-overview">
+            <div class="view-header">
+              <div class="view-tag">&gt; admin.overview()</div>
+              <h2 class="view-title">SYSTEM <span class="accent-green">OVERVIEW</span></h2>
+            </div>
+            <div class="admin-stats-grid">
+              <div class="admin-stat-card">
+                <div class="ast-label">// TOTAL_MEMBERS</div>
+                <div class="ast-value accent-green" id="ast-total">—</div>
+              </div>
+              <div class="admin-stat-card">
+                <div class="ast-label">// ACTIVE_PLANS</div>
+                <div class="ast-value accent-cyan" id="ast-active">—</div>
+              </div>
+              <div class="admin-stat-card">
+                <div class="ast-label">// TODAY_ATTENDANCE</div>
+                <div class="ast-value" id="ast-today">—</div>
+              </div>
+              <div class="admin-stat-card">
+                <div class="ast-label">// MONTH_REVENUE</div>
+                <div class="ast-value accent-green" id="ast-revenue">—</div>
+              </div>
+            </div>
+            <div class="dash-section">
+              <div class="section-label">// RECENT_ATTENDANCE — Today</div>
+              <div id="admin-today-att" class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead><tr><th>NAME</th><th>EMAIL</th><th>TIME_IN</th></tr></thead>
+                  <tbody id="admin-today-att-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Members -->
+          <div class="dash-view" id="view-admin-members">
+            <div class="view-header">
+              <div class="view-tag">&gt; admin.members.list()</div>
+              <h2 class="view-title">MEMBER <span class="accent-cyan">DATABASE</span></h2>
+            </div>
+            <div class="admin-toolbar">
+              <div class="input-wrap search-wrap">
+                <span class="input-prefix">&gt;_</span>
+                <input type="text" id="member-search" class="form-input" placeholder="Search by name or email..." />
+              </div>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>ID</th><th>NAME</th><th>EMAIL</th><th>PHONE</th>
+                    <th>PLAN</th><th>STATUS</th><th>JOIN_DATE</th><th>ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-members-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Admin Attendance -->
+          <div class="dash-view" id="view-admin-attendance">
+            <div class="view-header">
+              <div class="view-tag">&gt; admin.attendance.logs()</div>
+              <h2 class="view-title">ATTENDANCE <span class="accent-green">LOGS</span></h2>
+            </div>
+            <div class="admin-toolbar">
+              <div class="input-wrap">
+                <span class="input-prefix">&gt;_</span>
+                <input type="date" id="att-filter-date" class="form-input" />
+              </div>
+              <button class="btn-outline-sm" id="att-filter-btn">[ FILTER ]</button>
+              <button class="btn-ghost" id="att-filter-clear">[ CLEAR ]</button>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr><th>ID</th><th>NAME</th><th>EMAIL</th><th>DATE</th><th>TIME_IN</th></tr>
+                </thead>
+                <tbody id="admin-att-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Admin Plans -->
+          <div class="dash-view" id="view-admin-plans">
+            <div class="view-header">
+              <div class="view-tag">&gt; admin.plans.manage()</div>
+              <h2 class="view-title">PLAN <span class="accent-cyan">MANAGEMENT</span></h2>
+            </div>
+            <div class="admin-toolbar">
+              <button class="btn-primary" id="admin-add-plan-btn">$ ./add-plan</button>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr><th>ID</th><th>NAME</th><th>PRICE</th><th>DURATION</th><th>SUBSCRIBERS</th><th>ACTIONS</th></tr>
+                </thead>
+                <tbody id="admin-plans-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Admin Emails -->
+          <div class="dash-view" id="view-admin-emails">
+            <div class="view-header">
+              <div class="view-tag">&gt; admin.email.service()</div>
+              <h2 class="view-title">AUTOMATED <span class="accent-green">EMAILS</span></h2>
+            </div>
+            <div class="admin-stats-grid">
+              <div class="admin-stat-card">
+                <div class="ast-label">// SMTP_STATUS</div>
+                <div class="ast-value" id="email-smtp-status" style="font-size:20px">—</div>
+              </div>
+              <div class="admin-stat-card">
+                <div class="ast-label">// SMTP_HOST</div>
+                <div class="ast-value accent-cyan" id="email-smtp-host" style="font-size:15px">—</div>
+              </div>
+              <div class="admin-stat-card">
+                <div class="ast-label">// REMINDER_DAYS</div>
+                <div class="ast-value accent-green" id="email-reminder-days" style="font-size:20px">—</div>
+              </div>
+              <div class="admin-stat-card">
+                <div class="ast-label">// CRON_SCHEDULE</div>
+                <div class="ast-value" id="email-reminder-cron" style="font-size:15px">—</div>
+              </div>
+            </div>
+
+            <div class="admin-toolbar">
+              <div class="input-wrap search-wrap">
+                <span class="input-prefix">&gt;_</span>
+                <input type="email" id="email-test-to" class="form-input" placeholder="recipient@domain.com" />
+              </div>
+              <button class="btn-outline-sm" id="email-test-btn">[ SEND TEST ]</button>
+              <button class="btn-primary" id="email-run-reminders-btn">$ ./run-reminders</button>
+            </div>
+            <div id="email-action-msg" class="auth-error hidden" style="margin-bottom:16px"></div>
+
+            <div class="dash-section">
+              <div class="section-label">// RECENT_REMINDER_LOGS</div>
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr><th>ID</th><th>MEMBER</th><th>EMAIL</th><th>DAYS_LEFT</th><th>SENT_AT</th></tr>
+                  </thead>
+                  <tbody id="admin-email-logs-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </main>
+      </div>
+    </section>
+
+    <!-- Plan Add/Edit Modal (Admin) -->
+    <div id="plan-edit-modal" class="modal-overlay hidden">
+      <div class="modal" style="max-width:520px">
+        <div class="modal-header">
+          <div class="modal-tag" id="plan-modal-tag">&gt; admin.plans.edit()</div>
+          <h3 class="modal-title" id="plan-modal-title">EDIT <span class="accent-cyan">PLAN</span></h3>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="edit-plan-id" />
+          <div class="form-group">
+            <label class="form-label">// PLAN_NAME</label>
+            <div class="input-wrap">
+              <span class="input-prefix">&gt;_</span>
+              <input type="text" id="edit-plan-name" class="form-input" placeholder="e.g. PRO" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">// PRICE (₹)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">&gt;_</span>
+                <input type="number" id="edit-plan-price" class="form-input" placeholder="1799" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">// DURATION (days)</label>
+              <div class="input-wrap">
+                <span class="input-prefix">&gt;_</span>
+                <input type="number" id="edit-plan-duration" class="form-input" placeholder="30" />
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">// DESCRIPTION</label>
+            <div class="input-wrap">
+              <span class="input-prefix">&gt;_</span>
+              <input type="text" id="edit-plan-desc" class="form-input" placeholder="Short description" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">// FEATURES (one per line)</label>
+            <div class="input-wrap" style="align-items:flex-start">
+              <span class="input-prefix" style="padding-top:12px">&gt;_</span>
+              <textarea id="edit-plan-features" class="form-input" rows="5"
+                style="resize:vertical;padding-top:10px;line-height:1.7"
+                placeholder="Feature 1&#10;Feature 2&#10;Feature 3"></textarea>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">// BADGE_COLOR (hex)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">&gt;_</span>
+              <input type="text" id="edit-plan-color" class="form-input" placeholder="#00ff41" />
+              <input type="color" id="edit-plan-color-pick" style="width:36px;height:36px;border:none;background:none;cursor:pointer;padding:4px" />
+            </div>
+          </div>
+          <div id="edit-plan-error" class="auth-error hidden"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-ghost" id="edit-plan-cancel">[ CANCEL ]</button>
+          <button class="btn-primary" id="edit-plan-save">$ ./save-plan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assign / Change Member Plan Modal (Admin) -->
+    <div id="assign-plan-modal" class="modal-overlay hidden">
+      <div class="modal" style="max-width:460px">
+        <div class="modal-header">
+          <div class="modal-tag">&gt; admin.members.set_plan()</div>
+          <h3 class="modal-title">CHANGE <span class="accent-green">MEMBER PLAN</span></h3>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="assign-user-id" />
+          <input type="hidden" id="assign-membership-id" />
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:20px;font-size:12px;">
+            <div style="color:var(--white);font-weight:600;margin-bottom:4px" id="assign-member-name">—</div>
+            <div style="color:var(--muted)" id="assign-member-email">—</div>
+            <div style="margin-top:8px;color:var(--cyan)" id="assign-current-plan">Current: NONE</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">// SELECT_NEW_PLAN</label>
+            <div class="input-wrap">
+              <span class="input-prefix">&gt;_</span>
+              <select id="assign-plan-select" class="form-input form-select"></select>
+            </div>
+          </div>
+          <div id="assign-plan-error" class="auth-error hidden"></div>
+        </div>
+        <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
+          <button class="tbl-btn danger hidden" id="assign-plan-remove" style="padding:10px 14px">[ REMOVE PLAN ]</button>
+          <div style="display:flex;gap:10px;margin-left:auto">
+            <button class="btn-ghost" id="assign-plan-cancel">[ CANCEL ]</button>
+            <button class="btn-primary" id="assign-plan-save">$ ./apply-plan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Purchase Modal -->
+    <div id="purchase-modal" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-tag">&gt; plan.purchase()</div>
+          <h3 class="modal-title">CONFIRM <span class="accent-green">PURCHASE</span></h3>
+        </div>
+        <div class="modal-body" id="modal-plan-details"></div>
+        <div class="modal-actions">
+          <button class="btn-ghost" id="modal-cancel">[ CANCEL ]</button>
+          <button class="btn-primary" id="modal-confirm">$ ./confirm-purchase</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+  </div><!-- /app -->
+
+  <script src="js/matrix.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/attendance.js"></script>
+  <script src="js/plans.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

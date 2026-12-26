@@ -1,0 +1,5 @@
+node_modules/
+.env
+gymos.db
+*.log
+.DS_Store

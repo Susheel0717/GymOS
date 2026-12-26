@@ -1,0 +1,219 @@
+/* ═══════════════════════════════════════════════════
+   GymOS — Admin Panel Styles
+   ═══════════════════════════════════════════════════ */
+
+.admin-sidebar .sidebar-brand {
+  border-bottom-color: rgba(255,0,255,0.2);
+}
+.admin-tag-sm {
+  font-size: 9px;
+  color: var(--magenta);
+  letter-spacing: 1px;
+  vertical-align: middle;
+}
+
+/* ── Admin Stats Grid ── */
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.admin-stat-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.admin-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--magenta), var(--cyan));
+}
+.admin-stat-card:hover {
+  border-color: rgba(255,0,255,0.3);
+  box-shadow: 0 4px 24px rgba(255,0,255,0.06);
+}
+
+.ast-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+.ast-value {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+/* ── Admin Toolbar ── */
+.admin-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+/* ── Admin Table ── */
+.admin-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.admin-table thead {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.admin-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-weight: 500;
+}
+.admin-table td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+}
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table tbody tr {
+  transition: background var(--transition);
+}
+.admin-table tbody tr:hover {
+  background: rgba(0,255,65,0.03);
+}
+
+/* ── Table Badges ── */
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-family: var(--font-display);
+}
+.badge-active {
+  background: var(--green-glow);
+  color: var(--green);
+  border: 1px solid rgba(0,255,65,0.3);
+}
+.badge-expired {
+  background: rgba(255,0,60,0.08);
+  color: var(--red);
+  border: 1px solid rgba(255,0,60,0.2);
+}
+.badge-none {
+  background: rgba(74,85,104,0.2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+/* ── Action Buttons in Tables ── */
+.tbl-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: all var(--transition);
+  letter-spacing: 1px;
+}
+.tbl-btn:hover { color: var(--white); border-color: var(--muted); }
+.tbl-btn.danger:hover { color: var(--red); border-color: var(--red); background: rgba(255,0,60,0.08); }
+
+/* ── Empty state ── */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.empty-state::before {
+  content: '// NO_DATA_FOUND';
+  display: block;
+  color: var(--border);
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+/* ═══════════ RESPONSIVE (Smartphones) ═══════════ */
+.admin-table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+.admin-table td {
+  white-space: nowrap;
+}
+.tbl-btn {
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  .admin-stat-card {
+    padding: 16px 14px;
+  }
+  .ast-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .ast-value {
+    font-size: 22px;
+    word-break: break-word;
+  }
+  .admin-toolbar {
+    gap: 8px;
+  }
+  .admin-toolbar .input-wrap,
+  .admin-toolbar .search-wrap {
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  .admin-toolbar .btn-primary,
+  .admin-toolbar .btn-outline-sm,
+  .admin-toolbar .btn-ghost {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 10px 12px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .admin-table th,
+  .admin-table td {
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+  .tbl-btn {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+}
