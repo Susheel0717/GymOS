@@ -2,6 +2,8 @@ const nodemailer = require('nodemailer');
 
 let transporter = null;
 
+const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -11,16 +13,65 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function isEmailConfigured() {
+function parseFromHeader(rawFrom) {
+  const raw = String(rawFrom || '').trim();
+  const match = raw.match(/^(?:"?([^"]*)"?\s*)?<([^>]+)>$/);
+  if (match) {
+    return {
+      name: (match[1] || 'GymOS').trim() || 'GymOS',
+      email: match[2].trim(),
+    };
+  }
+  return { name: 'GymOS', email: raw };
+}
+
+function getBrevoSender() {
+  const fromParsed = parseFromHeader(process.env.EMAIL_FROM || '');
+  const email = (
+    process.env.BREVO_SENDER_EMAIL ||
+    fromParsed.email ||
+    process.env.SMTP_USER ||
+    ''
+  ).trim();
+  const name = (
+    process.env.BREVO_SENDER_NAME ||
+    fromParsed.name ||
+    'GymOS'
+  ).trim();
+  return { name: name || 'GymOS', email };
+}
+
+function isBrevoConfigured() {
+  return Boolean(process.env.BREVO_API_KEY && getBrevoSender().email);
+}
+
+function isSmtpConfigured() {
   return Boolean(
     process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
   );
 }
 
+function isEmailConfigured() {
+  return isBrevoConfigured() || isSmtpConfigured();
+}
+
 function getEmailConfigSummary() {
+  if (isBrevoConfigured()) {
+    const sender = getBrevoSender();
+    return {
+      configured: true,
+      provider: 'brevo',
+      host: 'api.brevo.com (HTTPS)',
+      port: 443,
+      user: sender.email,
+      from: `${sender.name} <${sender.email}>`,
+      appUrl: process.env.APP_URL || 'http://localhost:3000',
+    };
+  }
   const port = Number(process.env.SMTP_PORT || 587);
   return {
-    configured: isEmailConfigured(),
+    configured: isSmtpConfigured(),
+    provider: isSmtpConfigured() ? 'smtp' : 'none',
     host: process.env.SMTP_HOST || null,
     port,
     user: process.env.SMTP_USER || null,
@@ -30,7 +81,7 @@ function getEmailConfigSummary() {
 }
 
 function getTransporter() {
-  if (!isEmailConfigured()) return null;
+  if (!isSmtpConfigured()) return null;
   if (!transporter) {
     const port = Number(process.env.SMTP_PORT || 587);
     const secure =
@@ -91,20 +142,53 @@ function wrapTemplate({ tag, title, accent = '#00ff41', bodyHtml, ctaLabel, ctaU
 </html>`;
 }
 
-async function sendMail({ to, subject, html, text }) {
-  const client = getTransporter();
-  if (!client) {
-    console.log(`[EMAIL] SMTP not configured — skipped "${subject}" to ${to}`);
-    return { sent: false, skipped: true, reason: 'SMTP not configured' };
-  }
+async function sendViaBrevo({ to, subject, html, text }) {
+  const sender = getBrevoSender();
+  const res = await fetch(BREVO_API_URL, {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': process.env.BREVO_API_KEY,
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
 
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = data?.message || `HTTP ${res.status}`;
+    throw new Error(`Brevo API error: ${detail}`);
+  }
+  console.log(`[EMAIL][BREVO] ✓ Sent "${subject}" to ${to} (${data.messageId || 'ok'})`);
+  return { sent: true, provider: 'brevo', messageId: data.messageId || null };
+}
+
+async function sendMail({ to, subject, html, text }) {
   // Strip CR/LF to prevent email header injection
   const safeTo = String(to).replace(/[\r\n]+/g, '').trim();
   const safeSubject = String(subject).replace(/[\r\n]+/g, ' ').trim();
+
+  // Prefer Brevo HTTPS API (works on Render Free Tier where SMTP ports are blocked)
+  if (isBrevoConfigured()) {
+    return sendViaBrevo({ to: safeTo, subject: safeSubject, html, text });
+  }
+
+  const client = getTransporter();
+  if (!client) {
+    console.log(`[EMAIL] Email provider not configured — skipped "${safeSubject}" to ${safeTo}`);
+    return { sent: false, skipped: true, reason: 'Email provider not configured' };
+  }
+
   const from = process.env.EMAIL_FROM || `GymOS <${process.env.SMTP_USER}>`;
   const info = await client.sendMail({ from, to: safeTo, subject: safeSubject, html, text });
-  console.log(`[EMAIL] ✓ Sent "${safeSubject}" to ${safeTo} (${info.messageId})`);
-  return { sent: true, messageId: info.messageId };
+  console.log(`[EMAIL][SMTP] ✓ Sent "${safeSubject}" to ${safeTo} (${info.messageId})`);
+  return { sent: true, provider: 'smtp', messageId: info.messageId };
 }
 
 async function sendWelcomeEmail(user) {
